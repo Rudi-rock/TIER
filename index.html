@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TIER — Verified Transit Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0C0D12;
+      --surface: #161822;
+      --surface-elevated: #202432;
+      --border: #292E41;
+      --text: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --brand: #2563EB;
+      --brand-glow: rgba(37, 99, 235, 0.2);
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #app-container {
+      width: 100%;
+      max-width: 412px;
+      height: 100dvh;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header Component */
+    header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(22, 24, 34, 0.8);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+    }
+
+    .meta-indicator {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .node-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--success);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse {
+      width: 6px;
+      height: 6px;
+      background: var(--success);
+      border-radius: 50%;
+    }
+
+    .system-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    /* Screen Infrastructure */
+    .screen {
+      position: absolute;
+      inset: 69px 0 0 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 5;
+    }
+
+    .screen.active {
+      transform: translateX(0);
+      z-index: 6;
+    }
+
+    .scrollable-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      padding-bottom: 100px;
+    }
+
+    /* Form & UI Elements */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .route-selector-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .route-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .route-card:hover {
+      background: var(--surface-elevated);
+      border-color: var(--brand);
+    }
+
+    .route-info .name {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+
+    .route-info .coordinates {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Telemetry Presentation */
+    .metrics-summary-box {
+      background: linear-gradient(135deg, var(--surface), var(--surface-elevated));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .metric-row:first-child {
+      padding-top: 0;
+    }
+
+    .metric-val {
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .metric-val.price {
+      color: var(--success);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Logging Input Architecture */
+    .mode-button-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .mode-select-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .mode-select-btn.selected {
+      border-color: var(--brand);
+      background: var(--brand-glow);
+    }
+
+    .numeric-input-display {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      text-align: center;
+      font-size: 36px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .keypad-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 18px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .keypad-btn:active {
+      background: var(--surface-elevated);
+    }
+
+    .action-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 20px;
+      background: linear-gradient(to top, var(--bg) 80%, transparent);
+      z-index: 20;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--brand);
+      color: white;
+      border: none;
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app-container">
+    <header>
+      <div class="meta-indicator">
+        <div class="node-status"><div class="pulse"></div> ENGINE_LOCAL_OK</div>
+        <div class="node-status" style="color: var(--text-muted)" id="total-logs-count">LOGS: 0</div>
+      </div>
+      <div class="system-title">TIER Core</div>
+    </header>
+
+    <main class="screen active" id="screen-dashboard">
+      <div class="scrollable-content">
+        <div class="section-label">Select Transit Target Hub</div>
+        <div class="route-selector-grid" id="routes-container"></div>
+      </div>
+      <div class="action-bar">
+        <button class="primary-btn" id="nav-to-log-btn">Submit Telemetry Report</button>
+      </div>
+    </main>
+
+    <main class="screen" id="screen-analytics">
+      <div class="scrollable-content">
+        <div class="section-label" id="analytics-target-title">Target Hub</div>
+        
+        <div class="metrics-summary-box">
+          <div class="metric-row">
+            <span class="section-label" style="margin:0">Haversine Distance</span>
+            <span class="metric-val" id="metric-distance">0.00 km</span>
+          </div>
+          <div class="metric-row">
+            <span class="section-label" style="margin:0">Median Fair Fare</span>
+            <span class="metric-val price" id="metric-fare">₹0.00</span>
+          </div>
+          <div class="metric-row">
+            <span class="section-label" style="margin:0">Safety Confidence Index</span>
+            <span class="metric-val" id="metric-safety">0.0%</span>
+          </div>
+          <div class="metric-row">
+            <span class="section-label" style="margin:0">Sample Set Size</span>
+            <span class="metric-val" id="metric-samples" style="font-family: 'JetBrains Mono';">0</span>
+          </div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <button class="secondary-btn" id="back-to-dash-btn">Return to Dashboard</button>
+      </div>
+    </main>
+
+    <main class="screen" id="screen-log">
+      <div class="scrollable-content">
+        <div class="section-label">1. Select Target Zone</div>
+        <div class="route-selector-grid" id="log-target-container" style="margin-bottom: 16px;"></div>
+
+        <div class="section-label">2. Select Transport Configuration</div>
+        <div class="mode-button-group">
+          <button class="mode-select-btn" data-mode="Tempo">Tempo</button>
+          <button class="mode-select-btn" data-mode="E-Rick">E-Rick</button>
+          <button class="mode-select-btn" data-mode="Auto">Auto</button>
+        </div>
+
+        <div class="section-label">3. Input Quantified Fare</div>
+        <div class="numeric-input-display">₹<span id="input-buffer-value">0</span></div>
+        
+        <div class="keypad-grid">
+          <button class="keypad-btn" data-key="1">1</button>
+          <button class="keypad-btn" data-key="2">2</button>
+          <button class="keypad-btn" data-key="3">3</button>
+          <button class="keypad-btn" data-key="4">4</button>
+          <button class="keypad-btn" data-key="5">5</button>
+          <button class="keypad-btn" data-key="6">6</button>
+          <button class="keypad-btn" data-key="7">7</button>
+          <button class="keypad-btn" data-key="8">8</button>
+          <button class="keypad-btn" data-key="9">9</button>
+          <button class="keypad-btn" data-key="C" style="color:var(--error)">C</button>
+          <button class="keypad-btn" data-key="0">0</button>
+          <button class="keypad-btn" data-key="SAFE" style="background:var(--success); color:var(--bg); font-size:12px">LOG SAFE</button>
+        </div>
+      </div>
+      <div class="action-bar" style="position: static; padding: 0 20px 20px;">
+        <button class="secondary-btn" id="cancel-log-btn" style="margin: 0;">Abort Telemetry Entry</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    'use strict';
+
+    // Core Constants: Base Geolocation Node (Varanasi Cantt Station)
+    const BASE_NODE = { lat: 25.3284, lon: 82.9740 };
+
+    // Verified Target Hub Network Datastore
+    const TARGET_HUBS = {
+      lanka:    { id: 'lanka',    name: 'Lanka (BHU)',  lat: 25.2677, lon: 82.9995 },
+      godaulia: { id: 'godaulia', name: 'Godaulia Chauraha', lat: 25.3106, lon: 83.0062 },
+      assi:     { id: 'assi',     name: 'Assi Ghat Terminal', lat: 25.2889, lon: 83.0083 },
+      sigra:    { id: 'sigra',    name: 'Sigra Area Hub', lat: 25.3223, lon: 82.9881 }
+    };
+
+    // State Store (Strict Unidirectional Updates)
+    const store = {
+      activeScreen: 'screen-dashboard',
+      selectedHub: 'lanka',
+      inputHub: 'lanka',
+      inputMode: 'Tempo',
+      inputFareBuffer: '',
+      telemetryDatabase: [
+        // Seed records for calculation testing
+        { hub: 'lanka', mode: 'Tempo', fare: 20, isSafe: true },
+        { hub: 'lanka', mode: 'Tempo', fare: 25, isSafe: true },
+        { hub: 'lanka', mode: 'Tempo', fare: 30, isSafe: false },
+        { hub: 'godaulia', mode: 'E-Rick', fare: 80, isSafe: true },
+        { hub: 'godaulia', mode: 'E-Rick', fare: 90, isSafe: true }
+      ]
+    };
+
+    /* ─── MATHEMATICAL ENGINE (SPATIAL & STATISTICAL INFERENCE) ────── */
+    const MathEngine = {
+      // Computes absolute spherical distance over global curvature (Haversine Implementation)
+      calculateDistance: (lat1, lon1, lat2, lon2) => {
+        const R = 6371; // Earth's mean radius in kilometers
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = 
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+      },
+
+      // Deterministic calculation of median thresholds to negate surge skewing
+      calculateMedian: (values) => {
+        if (values.length === 0) return 0;
+        const sorted = [...values].sort((a, b) => a - b);
+        const half = Math.floor(sorted.length / 2);
+        if (sorted.length % 2 !== 0) return sorted[half];
+        return (sorted[half - 1] + sorted[half]) / 2.0;
+      },
+
+      // Process raw log vectors into contextual, safe telemetry scores
+      deriveAnalytics: (hubId) => {
+        const hub = TARGET_HUBS[hubId];
+        const distance = MathEngine.calculateDistance(BASE_NODE.lat, BASE_NODE.lon, hub.lat, hub.lon);
+        
+        const subset = store.telemetryDatabase.filter(item => item.hub === hubId);
+        const fares = subset.map(item => item.fare);
+        const safeCount = subset.filter(item => item.isSafe).length;
+
+        const medianFare = MathEngine.calculateMedian(fares);
+        const safetyIndex = subset.length > 0 ? (safeCount / subset.length) * 100 : 100.0;
+
+        return {
+          distance: distance.toFixed(2),
+          medianFare: medianFare.toFixed(2),
+          safetyIndex: safetyIndex.toFixed(1),
+          sampleSize: subset.length
+        };
+      }
+    };
+
+    /* ─── CONTROLLER & MUTATION ARCHITECTURE ──────────────────────── */
+    function setScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+      store.activeScreen = screenId;
+    }
+
+    function renderDashboard() {
+      const container = document.getElementById('routes-container');
+      container.innerHTML = '';
+      
+      const fragment = document.createDocumentFragment();
+      Object.values(TARGET_HUBS).forEach(hub => {
+        const card = document.createElement('div');
+        card.className = 'route-card';
+        card.dataset.id = hub.id;
+
+        const info = document.createElement('div');
+        info.className = 'route-info';
+        
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = hub.name;
+        
+        const coords = document.createElement('div');
+        coords.className = 'coordinates';
+        coords.textContent = `LAT: ${hub.lat} | LON: ${hub.lon}`;
+        
+        info.appendChild(name);
+        info.appendChild(coords);
+
+        const arrow = document.createElement('div');
+        arrow.style.color = 'var(--text-muted)';
+        arrow.style.fontWeight = '700';
+        arrow.textContent = '→';
+
+        card.appendChild(info);
+        card.appendChild(arrow);
+        
+        card.addEventListener('click', () => {
+          store.selectedHub = hub.id;
+          openAnalytics(hub.id);
+        });
+
+        fragment.appendChild(card);
+      });
+      container.appendChild(fragment);
+      document.getElementById('total-logs-count').textContent = `SAMPLES: ${store.telemetryDatabase.length}`;
+    }
+
+    function openAnalytics(hubId) {
+      const data = MathEngine.deriveAnalytics(hubId);
+      document.getElementById('analytics-target-title').textContent = `Target: ${TARGET_HUBS[hubId].name}`;
+      document.getElementById('metric-distance').textContent = `${data.distance} km`;
+      document.getElementById('metric-fare').textContent = `₹${data.medianFare}`;
+      document.getElementById('metric-safety').textContent = `${data.safetyIndex}%`;
+      document.getElementById('metric-samples').textContent = data.sampleSize;
+      setScreen('screen-analytics');
+    }
+
+    function setupLogScreen() {
+      const container = document.getElementById('log-target-container');
+      container.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+
+      Object.values(TARGET_HUBS).forEach(hub => {
+        const item = document.createElement('div');
+        item.className = 'route-card';
+        item.style.padding = '12px 16px';
+        item.textContent = hub.name;
+        item.dataset.id = hub.id;
+        
+        if(store.inputHub === hub.id) {
+          item.style.borderColor = 'var(--brand)';
+          item.style.background = 'var(--brand-glow)';
+        }
+
+        item.addEventListener('click', () => {
+          store.inputHub = hub.id;
+          setupLogScreen();
+        });
+        fragment.appendChild(item);
+      });
+      container.appendChild(fragment);
+    }
+
+    function handleKeypress(key) {
+      if (key === 'C') {
+        store.inputFareBuffer = '';
+      } else if (key === 'SAFE') {
+        commitTelemetryRecord();
+        return;
+      } else {
+        if (store.inputFareBuffer.length < 4) {
+          store.inputFareBuffer += key;
+        }
+      }
+      document.getElementById('input-buffer-value').textContent = store.inputFareBuffer || '0';
+    }
+
+    function commitTelemetryRecord() {
+      const fareParsed = parseInt(store.inputFareBuffer);
+      if (!fareParsed || fareParsed <= 0) {
+        alert('Validation Exception: Missing or non-quantifiable fare input structural unit.');
+        return;
+      }
+
+      // Append clean struct to in-memory collection array
+      store.telemetryDatabase.push({
+        hub: store.inputHub,
+        mode: store.inputMode,
+        fare: fareParsed,
+        isSafe: true
+      });
+
+      // Clear structural temporary buffers
+      store.inputFareBuffer = '';
+      document.getElementById('input-buffer-value').textContent = '0';
+      
+      renderDashboard();
+      setScreen('screen-dashboard');
+    }
+
+    /* ─── EVENT INITIALIZATION ENGINE ──────────────────────────────── */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderDashboard();
+
+      document.getElementById('nav-to-log-btn').addEventListener('click', () => {
+        setupLogScreen();
+        setScreen('screen-log');
+      });
+
+      document.getElementById('cancel-log-btn').addEventListener('click', () => {
+        store.inputFareBuffer = '';
+        document.getElementById('input-buffer-value').textContent = '0';
+        setScreen('screen-dashboard');
+      });
+
+      document.getElementById('back-to-dash-btn').addEventListener('click', () => {
+        setScreen('screen-dashboard');
+      });
+
+      // Event delegation for numeric entry mechanism
+      document.querySelector('.keypad-grid').addEventListener('click', (e) => {
+        if (e.target.classList.contains('keypad-btn')) {
+          handleKeypress(e.target.dataset.key);
+        }
+      });
+
+      // Event context capturing for configuration buttons
+      document.querySelector('.mode-button-group').addEventListener('click', (e) => {
+        if (e.target.classList.contains('mode-select-btn')) {
+          document.querySelectorAll('.mode-select-btn').forEach(btn => btn.classList.remove('selected'));
+          e.target.classList.add('selected');
+          store.inputMode = e.target.dataset.mode;
+        }
+      });
+      
+      // Default configurations setup execution
+      document.querySelector('.mode-select-btn[data-mode="Tempo"]').classList.add('selected');
+    });
+  </script>
+</body>
+</html>
