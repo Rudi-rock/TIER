@@ -2,614 +2,422 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>TIER — Verified Transit Intelligence</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #0C0D12;
-      --surface: #161822;
-      --surface-elevated: #202432;
-      --border: #292E41;
-      --text: #F3F4F6;
-      --text-muted: #9CA3AF;
-      --brand: #2563EB;
-      --brand-glow: rgba(37, 99, 235, 0.2);
-      --success: #10B981;
-      --warning: #F59E0B;
-      --error: #EF4444;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      overflow: hidden;
-    }
-
-    #app-container {
-      width: 100%;
-      max-width: 412px;
-      height: 100dvh;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* Header Component */
-    header {
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(22, 24, 34, 0.8);
-      backdrop-filter: blur(12px);
-      z-index: 10;
-    }
-
-    .meta-indicator {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .node-status {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--success);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pulse {
-      width: 6px;
-      height: 6px;
-      background: var(--success);
-      border-radius: 50%;
-    }
-
-    .system-title {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-    }
-
-    /* Screen Infrastructure */
-    .screen {
-      position: absolute;
-      inset: 69px 0 0 0;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      transform: translateX(100%);
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 5;
-    }
-
-    .screen.active {
-      transform: translateX(0);
-      z-index: 6;
-    }
-
-    .scrollable-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px;
-      padding-bottom: 100px;
-    }
-
-    /* Form & UI Elements */
-    .section-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 10px;
-    }
-
-    .route-selector-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 24px;
-    }
-
-    .route-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    .route-card:hover {
-      background: var(--surface-elevated);
-      border-color: var(--brand);
-    }
-
-    .route-info .name {
-      font-weight: 700;
-      font-size: 16px;
-      margin-bottom: 2px;
-    }
-
-    .route-info .coordinates {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    /* Telemetry Presentation */
-    .metrics-summary-box {
-      background: linear-gradient(135deg, var(--surface), var(--surface-elevated));
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-
-    .metric-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .metric-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .metric-row:first-child {
-      padding-top: 0;
-    }
-
-    .metric-val {
-      font-weight: 700;
-      font-size: 18px;
-    }
-
-    .metric-val.price {
-      color: var(--success);
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* Logging Input Architecture */
-    .mode-button-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
-    .mode-select-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 14px;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    .mode-select-btn.selected {
-      border-color: var(--brand);
-      background: var(--brand-glow);
-    }
-
-    .numeric-input-display {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      text-align: center;
-      font-size: 36px;
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      margin-bottom: 20px;
-    }
-
-    .keypad-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .keypad-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 18px;
-      font-size: 18px;
-      font-weight: 700;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-    }
-
-    .keypad-btn:active {
-      background: var(--surface-elevated);
-    }
-
-    .action-bar {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      padding: 20px;
-      background: linear-gradient(to top, var(--bg) 80%, transparent);
-      z-index: 20;
-    }
-
-    .primary-btn {
-      width: 100%;
-      background: var(--brand);
-      color: white;
-      border: none;
-      padding: 16px;
-      border-radius: var(--radius-lg);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .secondary-btn {
-      width: 100%;
-      background: transparent;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      padding: 12px;
-      border-radius: var(--radius-lg);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-  </style>
+  <script>
+    window.onerror = function (message, source, lineno, colno, error) {
+      const errDiv = document.createElement('div');
+      errDiv.style = 'position:fixed; top:0; left:0; width:100%; background:rgba(239,68,68,0.95); color:white; padding:15px; z-index:99999; font-family:monospace; font-size:12px; border-bottom:2px solid red;';
+      errDiv.innerHTML = '<strong>Unhandled Runtime Error:</strong> ' + message + ' at ' + source + ':' + lineno + ':' + colno;
+      document.body.appendChild(errDiv);
+      return false;
+    };
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JourneyMind AI — Mobility Intelligence Platform</title>
+  <meta name="description" content="AI-powered mobility intelligence platform. We don't optimize destinations. We optimize people.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS for Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div id="app-container">
-    <header>
-      <div class="meta-indicator">
-        <div class="node-status"><div class="pulse"></div> ENGINE_LOCAL_OK</div>
-        <div class="node-status" style="color: var(--text-muted)" id="total-logs-count">LOGS: 0</div>
-      </div>
-      <div class="system-title">TIER Core</div>
-    </header>
+  <!-- Particle Background Layer -->
+  <div id="grid-overlay"></div>
+  <div id="glow-orb-1" class="glow-orb"></div>
+  <div id="glow-orb-2" class="glow-orb"></div>
 
-    <main class="screen active" id="screen-dashboard">
-      <div class="scrollable-content">
-        <div class="section-label">Select Transit Target Hub</div>
-        <div class="route-selector-grid" id="routes-container"></div>
+  <!-- Navigation / Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-orb"></div>
+      <div class="brand-text">
+        <span class="brand-title">JOURNEYMIND</span>
+        <span class="brand-suffix">AI</span>
       </div>
-      <div class="action-bar">
-        <button class="primary-btn" id="nav-to-log-btn">Submit Telemetry Report</button>
-      </div>
-    </main>
+    </div>
+    <div class="nav-actions">
+      <button id="toggle-debug-btn" class="icon-btn secondary-btn" title="Toggle Developer Debug Panel">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="9" x2="15" y1="9" y2="15"/><line x1="15" x2="9" y1="9" y2="15"/></svg>
+        <span>Telemetry</span>
+      </button>
+      <button id="settings-btn" class="icon-btn" title="API Configuration">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Keys</span>
+      </button>
+    </div>
+  </header>
 
-    <main class="screen" id="screen-analytics">
-      <div class="scrollable-content">
-        <div class="section-label" id="analytics-target-title">Target Hub</div>
+  <!-- Main Container -->
+  <main class="app-container">
+    
+    <!-- LEFT SIDEBAR: Search Engine -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>Mobility Intelligence</h1>
+        <p class="tagline">"We don't optimize destinations. We optimize people."</p>
+      </div>
+
+      <div class="search-form">
+        <!-- Source Input Group -->
+        <div class="input-group">
+          <label for="source-input">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+            Starting Location
+          </label>
+          <div class="input-wrapper">
+            <input type="text" id="source-input" placeholder="e.g. SRM KTR, Chennai" autocomplete="off">
+            <button class="clear-input-btn" id="clear-source" title="Clear">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+            </button>
+            <div class="autocomplete-dropdown" id="source-dropdown"></div>
+          </div>
+        </div>
+
+        <!-- Destination Input Group -->
+        <div class="input-group">
+          <label for="destination-input">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            Destination
+          </label>
+          <div class="input-wrapper">
+            <input type="text" id="destination-input" placeholder="e.g. Chennai Central" autocomplete="off">
+            <button class="clear-input-btn" id="clear-dest" title="Clear">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+            </button>
+            <div class="autocomplete-dropdown" id="dest-dropdown"></div>
+          </div>
+        </div>
+
+        <!-- Persona Engine Selector -->
+        <div class="input-group">
+          <label>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            User Persona Alignment
+          </label>
+          <div class="persona-selector" id="persona-container">
+            <!-- Dynamic selection pills loaded by script.js -->
+          </div>
+          <div class="persona-description" id="persona-desc-box">
+            Select a persona to align scores.
+          </div>
+        </div>
+
+        <button id="calculate-journey-btn" class="primary-btn glow-effect">
+          <span>Analyze Mobility Matrix</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y1="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: Maps, Weather & Recommendation Dashboard -->
+    <section class="dashboard">
+      
+      <!-- Welcome Slate (Shown initially) -->
+      <div id="welcome-slate" class="slate-card">
+        <div class="welcome-orb"></div>
+        <h2>JourneyMind AI</h2>
+        <p>A cognitive routing environment that analyzes geography, live meteorology, regional barriers, and personal priority matrices to engineer custom commute vectors.</p>
+        <div class="demo-hints">
+          <p>Quick start trial locations:</p>
+          <div class="pill-group">
+            <span class="demo-pill" data-src="SRM University, Kattankulathur" data-dst="Chennai Central Railway Station">SRM KTR → Chennai Central</span>
+            <span class="demo-pill" data-src="Mumbai" data-dst="Pune">Mumbai → Pune</span>
+            <span class="demo-pill" data-src="London, UK" data-dst="Paris, France">London → Paris</span>
+            <span class="demo-pill" data-src="Tokyo, Japan" data-dst="Singapore">Tokyo → Singapore</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Dashboard Layout (Hidden by default) -->
+      <div id="results-dashboard" class="results-layout" style="display: none;">
         
-        <div class="metrics-summary-box">
-          <div class="metric-row">
-            <span class="section-label" style="margin:0">Haversine Distance</span>
-            <span class="metric-val" id="metric-distance">0.00 km</span>
+        <!-- Header Grid: Geography Classification & Weather -->
+        <div class="dashboard-header-grid">
+          <!-- Geography Metadata -->
+          <div class="panel-card geo-card">
+            <div class="card-tag">Geography Vector</div>
+            <h3 id="geo-distance">0.0 km</h3>
+            <p id="geo-classification" class="geo-type">Local Journey</p>
+            <div class="geo-details">
+              <span id="geo-source-text">Source: --</span>
+              <span class="separator">→</span>
+              <span id="geo-dest-text">Destination: --</span>
+            </div>
           </div>
-          <div class="metric-row">
-            <span class="section-label" style="margin:0">Median Fair Fare</span>
-            <span class="metric-val price" id="metric-fare">₹0.00</span>
+
+          <!-- Weather intelligence -->
+          <div class="panel-card weather-card">
+            <div class="card-tag">Meteorological Intelligence</div>
+            <div class="weather-split">
+              <div class="weather-node">
+                <div class="node-title" id="weather-src-city">Source</div>
+                <div class="node-main">
+                  <span class="temp" id="weather-src-temp">--°C</span>
+                  <span class="desc" id="weather-src-desc">--</span>
+                </div>
+              </div>
+              <div class="weather-divider"></div>
+              <div class="weather-node">
+                <div class="node-title" id="weather-dst-city">Destination</div>
+                <div class="node-main">
+                  <span class="temp" id="weather-dst-temp">--°C</span>
+                  <span class="desc" id="weather-dst-desc">--</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="metric-row">
-            <span class="section-label" style="margin:0">Safety Confidence Index</span>
-            <span class="metric-val" id="metric-safety">0.0%</span>
+        </div>
+
+        <!-- Middle Row: Interactive Map & Live Insights -->
+        <div class="dashboard-middle-grid">
+          <!-- Interactive Map Container -->
+          <div class="panel-card map-panel">
+            <div class="card-tag">Spatial Vector Map</div>
+            <div id="map"></div>
           </div>
-          <div class="metric-row">
-            <span class="section-label" style="margin:0">Sample Set Size</span>
-            <span class="metric-val" id="metric-samples" style="font-family: 'JetBrains Mono';">0</span>
+
+          <!-- Live City Intelligence Panel -->
+          <div class="panel-card intelligence-panel">
+            <div class="card-tag">Live City Insights</div>
+            <div id="city-insights-list" class="insights-container">
+              <!-- Dynamically populated warnings / statuses -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Ranked Transits -->
+        <div class="panel-card recommendations-panel">
+          <div class="card-tag">Optimized Commute Options</div>
+          <div id="transit-options-list" class="recommendations-container">
+            <!-- Dynamically populated cards -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Side Panel: AI Route Explanation and Detailed Breakdown -->
+  <div id="details-drawer" class="details-drawer">
+    <div class="drawer-header">
+      <h2>Route Evaluation</h2>
+      <button id="close-drawer-btn" class="icon-btn circle-btn" title="Close Drawer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+      </button>
+    </div>
+    
+    <div class="drawer-content">
+      <div class="drawer-hero">
+        <div class="drawer-mode-icon" id="drawer-primary-icon"></div>
+        <div>
+          <h3 id="drawer-route-title">Metro Express</h3>
+          <p id="drawer-route-subtitle">Commute Option Details</p>
+        </div>
+        <div class="score-circle-wrapper">
+          <div class="score-circle">
+            <span id="drawer-score-val">90</span>
+            <span class="score-lbl">Score</span>
           </div>
         </div>
       </div>
-      <div class="action-bar">
-        <button class="secondary-btn" id="back-to-dash-btn">Return to Dashboard</button>
-      </div>
-    </main>
 
-    <main class="screen" id="screen-log">
-      <div class="scrollable-content">
-        <div class="section-label">1. Select Target Zone</div>
-        <div class="route-selector-grid" id="log-target-container" style="margin-bottom: 16px;"></div>
-
-        <div class="section-label">2. Select Transport Configuration</div>
-        <div class="mode-button-group">
-          <button class="mode-select-btn" data-mode="Tempo">Tempo</button>
-          <button class="mode-select-btn" data-mode="E-Rick">E-Rick</button>
-          <button class="mode-select-btn" data-mode="Auto">Auto</button>
+      <!-- Metrics Radar/Sliders -->
+      <div class="drawer-section">
+        <h4>Multivariable Metrics</h4>
+        <div class="metrics-grid">
+          <div class="metric-row">
+            <span class="metric-label">Safety</span>
+            <div class="metric-track"><div id="metric-bar-safety" class="metric-fill safe"></div></div>
+            <span class="metric-value" id="metric-val-safety">8.5</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Comfort</span>
+            <div class="metric-track"><div id="metric-bar-comfort" class="metric-fill comfort"></div></div>
+            <span class="metric-value" id="metric-val-comfort">7.0</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Reliability</span>
+            <div class="metric-track"><div id="metric-bar-reliability" class="metric-fill reliability"></div></div>
+            <span class="metric-value" id="metric-val-reliability">9.2</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Sustainability</span>
+            <div class="metric-track"><div id="metric-bar-sustainability" class="metric-fill sustain"></div></div>
+            <span class="metric-value" id="metric-val-sustainability">9.5</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Time Rating</span>
+            <div class="metric-track"><div id="metric-bar-time" class="metric-fill time"></div></div>
+            <span class="metric-value" id="metric-val-time">7.0</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Cost Rating</span>
+            <div class="metric-track"><div id="metric-bar-cost" class="metric-fill cost"></div></div>
+            <span class="metric-value" id="metric-val-cost">9.0</span>
+          </div>
         </div>
+      </div>
 
-        <div class="section-label">3. Input Quantified Fare</div>
-        <div class="numeric-input-display">₹<span id="input-buffer-value">0</span></div>
-        
-        <div class="keypad-grid">
-          <button class="keypad-btn" data-key="1">1</button>
-          <button class="keypad-btn" data-key="2">2</button>
-          <button class="keypad-btn" data-key="3">3</button>
-          <button class="keypad-btn" data-key="4">4</button>
-          <button class="keypad-btn" data-key="5">5</button>
-          <button class="keypad-btn" data-key="6">6</button>
-          <button class="keypad-btn" data-key="7">7</button>
-          <button class="keypad-btn" data-key="8">8</button>
-          <button class="keypad-btn" data-key="9">9</button>
-          <button class="keypad-btn" data-key="C" style="color:var(--error)">C</button>
-          <button class="keypad-btn" data-key="0">0</button>
-          <button class="keypad-btn" data-key="SAFE" style="background:var(--success); color:var(--bg); font-size:12px">LOG SAFE</button>
+      <!-- Quick Telemetry Stats -->
+      <div class="telemetry-stats-grid">
+        <div class="stat-card">
+          <span class="stat-lbl">Distance</span>
+          <span class="stat-val" id="drawer-stat-dist">-- km</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-lbl">Est. Duration</span>
+          <span class="stat-val" id="drawer-stat-time">-- min</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-lbl">Cost Vector</span>
+          <span class="stat-val" id="drawer-stat-cost">--</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-lbl">CO₂ Footprint</span>
+          <span class="stat-val" id="drawer-stat-carbon">-- kg</span>
         </div>
       </div>
-      <div class="action-bar" style="position: static; padding: 0 20px 20px;">
-        <button class="secondary-btn" id="cancel-log-btn" style="margin: 0;">Abort Telemetry Entry</button>
+
+      <!-- AI Recommendation Explanation -->
+      <div class="drawer-section">
+        <div class="section-title-with-ai">
+          <h4>AI Recommendation Analysis</h4>
+          <span class="ai-badge">Gemini AI</span>
+        </div>
+        <div class="ai-loading-spinner" id="drawer-ai-loading" style="display: none;">
+          <div class="spinner"></div>
+          <span>Cognitive assessment compiling...</span>
+        </div>
+        <div class="ai-box" id="drawer-ai-explanation">
+          Configure Gemini API Key in Settings to get real-time cognitive reasoning. Currently running local rules simulator.
+        </div>
       </div>
-    </main>
+    </div>
   </div>
 
-  <script>
-    'use strict';
+  <!-- FLOATING AI ASSISTANT -->
+  <div class="assistant-wrapper">
+    <!-- Assistant Button -->
+    <button id="assistant-trigger" class="assistant-trigger" title="Ask JourneyMind Assistant">
+      <div class="sparkle-ring"></div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z"/><path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5Z"/><path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/></svg>
+    </button>
 
-    // Core Constants: Base Geolocation Node (Varanasi Cantt Station)
-    const BASE_NODE = { lat: 25.3284, lon: 82.9740 };
+    <!-- Assistant Chat Window -->
+    <div id="assistant-panel" class="assistant-panel" style="display: none;">
+      <div class="panel-header">
+        <div class="ai-avatar"></div>
+        <div>
+          <h3>JourneyMind Agent</h3>
+          <p class="status-indicator">Online — Contextual Intelligence</p>
+        </div>
+        <button id="close-assistant-btn" class="icon-btn circle-btn" title="Minimize Chat">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+        </button>
+      </div>
 
-    // Verified Target Hub Network Datastore
-    const TARGET_HUBS = {
-      lanka:    { id: 'lanka',    name: 'Lanka (BHU)',  lat: 25.2677, lon: 82.9995 },
-      godaulia: { id: 'godaulia', name: 'Godaulia Chauraha', lat: 25.3106, lon: 83.0062 },
-      assi:     { id: 'assi',     name: 'Assi Ghat Terminal', lat: 25.2889, lon: 83.0083 },
-      sigra:    { id: 'sigra',    name: 'Sigra Area Hub', lat: 25.3223, lon: 82.9881 }
-    };
+      <div class="assistant-chat-body" id="chat-body">
+        <div class="message system-msg">
+          Hello! I am your Mobility Intelligence Assistant. Search a route to generate local recommendations, or ask me any question about travel optimization, safety parameters, or weather adjustments.
+        </div>
+      </div>
 
-    // State Store (Strict Unidirectional Updates)
-    const store = {
-      activeScreen: 'screen-dashboard',
-      selectedHub: 'lanka',
-      inputHub: 'lanka',
-      inputMode: 'Tempo',
-      inputFareBuffer: '',
-      telemetryDatabase: [
-        // Seed records for calculation testing
-        { hub: 'lanka', mode: 'Tempo', fare: 20, isSafe: true },
-        { hub: 'lanka', mode: 'Tempo', fare: 25, isSafe: true },
-        { hub: 'lanka', mode: 'Tempo', fare: 30, isSafe: false },
-        { hub: 'godaulia', mode: 'E-Rick', fare: 80, isSafe: true },
-        { hub: 'godaulia', mode: 'E-Rick', fare: 90, isSafe: true }
-      ]
-    };
+      <div class="assistant-quick-prompts">
+        <button class="quick-prompt-btn">Why did my route change?</button>
+        <button class="quick-prompt-btn">Which route is safest?</button>
+        <button class="quick-prompt-btn">How can I reduce cost?</button>
+        <button class="quick-prompt-btn">What if it rains?</button>
+      </div>
 
-    /* ─── MATHEMATICAL ENGINE (SPATIAL & STATISTICAL INFERENCE) ────── */
-    const MathEngine = {
-      // Computes absolute spherical distance over global curvature (Haversine Implementation)
-      calculateDistance: (lat1, lon1, lat2, lon2) => {
-        const R = 6371; // Earth's mean radius in kilometers
-        const dLat = (lat2 - lat1) * Math.PI / 180;
-        const dLon = (lon2 - lon1) * Math.PI / 180;
-        const a = 
-          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return R * c;
-      },
+      <div class="panel-footer">
+        <input type="text" id="assistant-input" placeholder="Type a message or question..." autocomplete="off">
+        <button id="send-assistant-msg" class="send-btn" title="Send message">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polyline points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
 
-      // Deterministic calculation of median thresholds to negate surge skewing
-      calculateMedian: (values) => {
-        if (values.length === 0) return 0;
-        const sorted = [...values].sort((a, b) => a - b);
-        const half = Math.floor(sorted.length / 2);
-        if (sorted.length % 2 !== 0) return sorted[half];
-        return (sorted[half - 1] + sorted[half]) / 2.0;
-      },
-
-      // Process raw log vectors into contextual, safe telemetry scores
-      deriveAnalytics: (hubId) => {
-        const hub = TARGET_HUBS[hubId];
-        const distance = MathEngine.calculateDistance(BASE_NODE.lat, BASE_NODE.lon, hub.lat, hub.lon);
+  <!-- MODAL: API Key Settings -->
+  <div id="settings-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>API Configuration Console</h3>
+        <button class="close-modal-btn" id="close-settings-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-info">JourneyMind AI operates client-side. To power semantic insights and direct route plotting, configure your keys here. Keys are persisted in your local sandbox.</p>
         
-        const subset = store.telemetryDatabase.filter(item => item.hub === hubId);
-        const fares = subset.map(item => item.fare);
-        const safeCount = subset.filter(item => item.isSafe).length;
+        <div class="modal-input-group">
+          <label for="gemini-key-input">Gemini API Key (Generative AI & Assistant)</label>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy...">
+          <span class="help-text">Obtain a free tier key from Google AI Studio.</span>
+        </div>
 
-        const medianFare = MathEngine.calculateMedian(fares);
-        const safetyIndex = subset.length > 0 ? (safeCount / subset.length) * 100 : 100.0;
+        <div class="modal-input-group">
+          <label for="ors-key-input">OpenRouteService API Key (Road Network Routing)</label>
+          <input type="password" id="ors-key-input" placeholder="5b3ce359...">
+          <span class="help-text">Enables precise driving paths on the map. Optional.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="secondary-btn" id="clear-keys-btn">Reset Keys</button>
+        <button class="primary-btn" id="save-keys-btn">Save Configurations</button>
+      </div>
+    </div>
+  </div>
 
-        return {
-          distance: distance.toFixed(2),
-          medianFare: medianFare.toFixed(2),
-          safetyIndex: safetyIndex.toFixed(1),
-          sampleSize: subset.length
-        };
-      }
-    };
+  <!-- MODAL: Location Disambiguation (Did You Mean?) -->
+  <div id="disambig-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card select-modal">
+      <div class="modal-header">
+        <h3 id="disambig-title">Ambiguity Detected</h3>
+        <button class="close-modal-btn" id="close-disambig-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="disambig-prompt">Multiple spatial coordinates match your query. Please select the intended location:</p>
+        <div class="disambig-list" id="disambig-options-list">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
 
-    /* ─── CONTROLLER & MUTATION ARCHITECTURE ──────────────────────── */
-    function setScreen(screenId) {
-      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
-      document.getElementById(screenId).classList.add('active');
-      store.activeScreen = screenId;
-    }
+  <!-- TELEMETRY / DEBUG DRAWER -->
+  <div id="debug-drawer" class="debug-drawer">
+    <div class="debug-header">
+      <h3>System Telemetry Debugger</h3>
+      <button id="close-debug-btn" class="close-debug-btn">&times;</button>
+    </div>
+    <div class="debug-body">
+      <div class="debug-section">
+        <h4>Geocoding Output</h4>
+        <pre id="debug-geo">No active query telemetry</pre>
+      </div>
+      <div class="debug-section">
+        <h4>Weather Vectors</h4>
+        <pre id="debug-weather">No weather telemetry</pre>
+      </div>
+      <div class="debug-section">
+        <h4>Transit Matrix & Custom Calculations</h4>
+        <pre id="debug-calculations">No dynamic score data</pre>
+      </div>
+    </div>
+  </div>
 
-    function renderDashboard() {
-      const container = document.getElementById('routes-container');
-      container.innerHTML = '';
-      
-      const fragment = document.createDocumentFragment();
-      Object.values(TARGET_HUBS).forEach(hub => {
-        const card = document.createElement('div');
-        card.className = 'route-card';
-        card.dataset.id = hub.id;
-
-        const info = document.createElement('div');
-        info.className = 'route-info';
-        
-        const name = document.createElement('div');
-        name.className = 'name';
-        name.textContent = hub.name;
-        
-        const coords = document.createElement('div');
-        coords.className = 'coordinates';
-        coords.textContent = `LAT: ${hub.lat} | LON: ${hub.lon}`;
-        
-        info.appendChild(name);
-        info.appendChild(coords);
-
-        const arrow = document.createElement('div');
-        arrow.style.color = 'var(--text-muted)';
-        arrow.style.fontWeight = '700';
-        arrow.textContent = '→';
-
-        card.appendChild(info);
-        card.appendChild(arrow);
-        
-        card.addEventListener('click', () => {
-          store.selectedHub = hub.id;
-          openAnalytics(hub.id);
-        });
-
-        fragment.appendChild(card);
-      });
-      container.appendChild(fragment);
-      document.getElementById('total-logs-count').textContent = `SAMPLES: ${store.telemetryDatabase.length}`;
-    }
-
-    function openAnalytics(hubId) {
-      const data = MathEngine.deriveAnalytics(hubId);
-      document.getElementById('analytics-target-title').textContent = `Target: ${TARGET_HUBS[hubId].name}`;
-      document.getElementById('metric-distance').textContent = `${data.distance} km`;
-      document.getElementById('metric-fare').textContent = `₹${data.medianFare}`;
-      document.getElementById('metric-safety').textContent = `${data.safetyIndex}%`;
-      document.getElementById('metric-samples').textContent = data.sampleSize;
-      setScreen('screen-analytics');
-    }
-
-    function setupLogScreen() {
-      const container = document.getElementById('log-target-container');
-      container.innerHTML = '';
-      const fragment = document.createDocumentFragment();
-
-      Object.values(TARGET_HUBS).forEach(hub => {
-        const item = document.createElement('div');
-        item.className = 'route-card';
-        item.style.padding = '12px 16px';
-        item.textContent = hub.name;
-        item.dataset.id = hub.id;
-        
-        if(store.inputHub === hub.id) {
-          item.style.borderColor = 'var(--brand)';
-          item.style.background = 'var(--brand-glow)';
-        }
-
-        item.addEventListener('click', () => {
-          store.inputHub = hub.id;
-          setupLogScreen();
-        });
-        fragment.appendChild(item);
-      });
-      container.appendChild(fragment);
-    }
-
-    function handleKeypress(key) {
-      if (key === 'C') {
-        store.inputFareBuffer = '';
-      } else if (key === 'SAFE') {
-        commitTelemetryRecord();
-        return;
-      } else {
-        if (store.inputFareBuffer.length < 4) {
-          store.inputFareBuffer += key;
-        }
-      }
-      document.getElementById('input-buffer-value').textContent = store.inputFareBuffer || '0';
-    }
-
-    function commitTelemetryRecord() {
-      const fareParsed = parseInt(store.inputFareBuffer);
-      if (!fareParsed || fareParsed <= 0) {
-        alert('Validation Exception: Missing or non-quantifiable fare input structural unit.');
-        return;
-      }
-
-      // Append clean struct to in-memory collection array
-      store.telemetryDatabase.push({
-        hub: store.inputHub,
-        mode: store.inputMode,
-        fare: fareParsed,
-        isSafe: true
-      });
-
-      // Clear structural temporary buffers
-      store.inputFareBuffer = '';
-      document.getElementById('input-buffer-value').textContent = '0';
-      
-      renderDashboard();
-      setScreen('screen-dashboard');
-    }
-
-    /* ─── EVENT INITIALIZATION ENGINE ──────────────────────────────── */
-    window.addEventListener('DOMContentLoaded', () => {
-      renderDashboard();
-
-      document.getElementById('nav-to-log-btn').addEventListener('click', () => {
-        setupLogScreen();
-        setScreen('screen-log');
-      });
-
-      document.getElementById('cancel-log-btn').addEventListener('click', () => {
-        store.inputFareBuffer = '';
-        document.getElementById('input-buffer-value').textContent = '0';
-        setScreen('screen-dashboard');
-      });
-
-      document.getElementById('back-to-dash-btn').addEventListener('click', () => {
-        setScreen('screen-dashboard');
-      });
-
-      // Event delegation for numeric entry mechanism
-      document.querySelector('.keypad-grid').addEventListener('click', (e) => {
-        if (e.target.classList.contains('keypad-btn')) {
-          handleKeypress(e.target.dataset.key);
-        }
-      });
-
-      // Event context capturing for configuration buttons
-      document.querySelector('.mode-button-group').addEventListener('click', (e) => {
-        if (e.target.classList.contains('mode-select-btn')) {
-          document.querySelectorAll('.mode-select-btn').forEach(btn => btn.classList.remove('selected'));
-          e.target.classList.add('selected');
-          store.inputMode = e.target.dataset.mode;
-        }
-      });
-      
-      // Default configurations setup execution
-      document.querySelector('.mode-select-btn[data-mode="Tempo"]').classList.add('selected');
-    });
-  </script>
+  <!-- Leaflet Map Script -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  
+  <!-- App Scripts -->
+  <script src="api.js"></script>
+  <script src="engine.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
