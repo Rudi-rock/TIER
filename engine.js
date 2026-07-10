@@ -344,20 +344,31 @@ window.JourneyMind.Engine = (function () {
     const routeParts = modes.map(m => buildSingleModeRoute(m, distanceKm, sourceWeather, destWeather, loc1, loc2)).filter(Boolean);
     if (routeParts.length === 0) return null;
 
-    // For hybrid (like Flight + Cab), the primary is Flight (e.g. 90% of distance), secondary is Cab (last mile, say 20-30km)
-    // Let's model it realistically:
+    // For hybrid (like Flight + Cab), the primary is Flight (e.g. 90% of distance), secondary is Cab (last mile, say 5km)
     const mainPart = routeParts[0]; // Flight
     const lastMilePart = routeParts[1]; // Cab/Metro
 
     const totalDistance = distanceKm;
     const finalCurrency = mainPart.currencySymbol;
 
-    // Flight duration plus 45 mins local transfer cab/metro duration
+    // Flight duration plus local transfer duration
     const localTransferMin = lastMilePart.modeKey === 'metro' ? 40 : 50;
     const totalDuration = mainPart.durationMin + localTransferMin;
 
-    // Combine costs (normalize if needed, but since they're generated with same currencySymbol logic they align)
-    let localTransferCost = lastMilePart.modeKey === 'metro' ? (finalCurrency === '₹' ? 60 : 2) : (finalCurrency === '₹' ? 450 : 15);
+    // Calculate local transfer cost dynamically for 5km using last-mile mode's cost parameters
+    const isIndia = (loc1.countryCode === 'IN' || loc2.countryCode === 'IN');
+    const lastMileConfig = TRANSIT_MODES[lastMilePart.modeKey];
+    let localTransferCost = lastMileConfig.costBaseINR + (lastMileConfig.costPerKmINR * 5); // 5km transfer
+    
+    if (!isIndia) {
+      // Convert to USD if needed (₹83 = $1 approx)
+      localTransferCost = localTransferCost / 83;
+      if (localTransferCost < 1) localTransferCost = 1.5;
+      localTransferCost = Math.round(localTransferCost * 2) / 2; // round to nearest 0.5
+    } else {
+      localTransferCost = Math.round(localTransferCost);
+    }
+    
     const totalCost = Math.round(mainPart.cost + localTransferCost);
 
     // Carbon
@@ -382,7 +393,7 @@ window.JourneyMind.Engine = (function () {
         comfort: Math.round(comfort * 10) / 10,
         reliability: Math.round(reliability * 10) / 10,
         sustainability: Math.round(sustainability * 10) / 10,
-        costMetric: 10 - Math.min(10, (totalCost / (finalCurrency === '₹' ? 2500 : 35)) * 10)
+        costMetric: 10 - Math.min(10, (totalCost / (isIndia ? 2000 : 25)) * 10) // Align with single-mode cost scaling
       }
     };
   }

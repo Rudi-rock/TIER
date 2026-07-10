@@ -142,13 +142,19 @@ window.JourneyMind = window.JourneyMind || {};
     closeDebugBtn: document.getElementById('close-debug-btn'),
     debugGeo: document.getElementById('debug-geo'),
     debugWeather: document.getElementById('debug-weather'),
-    debugCalculations: document.getElementById('debug-calculations')
+    debugCalculations: document.getElementById('debug-calculations'),
+
+    // Mobile navigation
+    mobileMenuBtn: document.getElementById('mobile-menu-btn'),
+    mobileNavBackdrop: document.getElementById('mobile-nav-backdrop'),
+    primaryNav: document.getElementById('primary-nav')
   };
 
   // Initialize UI
   function init() {
     setupPersonaSelector();
     setupEventListeners();
+    setupMobileNav();
     setupDemoPills();
     initializeMap();
     
@@ -352,6 +358,56 @@ window.JourneyMind = window.JourneyMind || {};
     });
   }
 
+  function setMobileNavOpen(isOpen) {
+    document.body.classList.toggle('nav-open', isOpen);
+    if (els.mobileMenuBtn) {
+      els.mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      els.mobileMenuBtn.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    }
+    if (els.mobileNavBackdrop) {
+      els.mobileNavBackdrop.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+    }
+  }
+
+  function setupMobileNav() {
+    if (!els.mobileMenuBtn || !els.primaryNav) return;
+
+    els.mobileMenuBtn.addEventListener('click', () => {
+      setMobileNavOpen(!document.body.classList.contains('nav-open'));
+    });
+
+    if (els.mobileNavBackdrop) {
+      els.mobileNavBackdrop.addEventListener('click', () => setMobileNavOpen(false));
+    }
+
+    els.primaryNav.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.matchMedia('(max-width: 767px)').matches) {
+          setMobileNavOpen(false);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('nav-open')) {
+        setMobileNavOpen(false);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 767 && document.body.classList.contains('nav-open')) {
+        setMobileNavOpen(false);
+      }
+      if (state.map) {
+        try {
+          state.map.invalidateSize();
+        } catch (e) {
+          console.warn("Map resize skipped:", e);
+        }
+      }
+    });
+  }
+
   // Pre-configured Quick Trial Pills
   function setupDemoPills() {
     document.querySelectorAll('.demo-pill').forEach(pill => {
@@ -434,14 +490,14 @@ window.JourneyMind = window.JourneyMind || {};
       if (routeCoords && routeCoords.length > 0) {
         // Draw actual coordinates resolved from ORS
         routeCoords.forEach(c => latlngs.push([c[1], c[0]]));
-        state.mapPolyline = L.polyline(latlngs, { color: '#00f0ff', weight: 4, opacity: 0.85 }).addTo(state.map);
+        state.mapPolyline = L.polyline(latlngs, { color: '#0071e3', weight: 4, opacity: 0.85 }).addTo(state.map);
       } else {
         // Fallback: draw curved/dashed line representing geodesical path
         const start = [state.sourceLoc.lat, state.sourceLoc.lon];
         const end = [state.destLoc.lat, state.destLoc.lon];
         
         state.mapPolyline = L.polyline([start, end], { 
-          color: '#a855f7', 
+          color: '#86868b', 
           weight: 3, 
           dashArray: '8, 8', 
           opacity: 0.75 
@@ -772,7 +828,7 @@ window.JourneyMind = window.JourneyMind || {};
           <div class="score-badge ${badgeClass}">
             <span>${opt.commuteScore}</span>
           </div>
-          <button class="secondary-btn inspect-btn" style="padding: 6px 12px; font-size: 0.75rem;">Details</button>
+          <button class="secondary-btn inspect-btn">Details</button>
         </div>
       `;
 
